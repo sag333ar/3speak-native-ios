@@ -1,0 +1,16 @@
+//
+//  ThreeSpeakVideo.swift
+//  3speak-ios
+//
+//  Created by team-remote on 16/01/26.
+//
+import SwiftUI
+
+struct ThreeSpeakVideo: Identifiable {
+    let id = UUID()
+    let title: String
+    let author: String
+    let permlink: String
+    let videoURL: String
+    let thumbnailURL: String?
+}
