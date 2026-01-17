@@ -32,8 +32,7 @@ struct VideoCardView: View {
             } placeholder: {
                 Color.gray.opacity(0.2)
             }
-            .id(video.thumbnailURL) 
-            .aspectRatio(16/9, contentMode: .fill)
+s            .aspectRatio(16/9, contentMode: .fill)
             .clipped()
             .cornerRadius(8)
 

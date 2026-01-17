@@ -7,7 +7,7 @@
 import SwiftUI
 
 struct ThreeSpeakVideo: Identifiable {
-    let id = UUID()
+    var id: String { permlink }
     let title: String
     let author: String
     let permlink: String

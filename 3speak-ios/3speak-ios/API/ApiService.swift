@@ -4,7 +4,30 @@
 //
 //  Created by team-remote on 16/01/26.
 //
+
 import SwiftUI
+
+enum PlaybackQuality: String {
+    case auto
+    case sd   // 480p
+    case md   // 720p
+    case hd   // 1080p
+}
+
+extension UserDefaults {
+    private static let qualityKey = "playback_quality"
+
+    static var playbackQuality: PlaybackQuality {
+        get {
+            PlaybackQuality(
+                rawValue: UserDefaults.standard.string(forKey: qualityKey) ?? ""
+            ) ?? .auto
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: qualityKey)
+        }
+    }
+}
 
 final class ApiService {
     static let shared = ApiService()
@@ -60,6 +83,49 @@ final class ApiService {
             return url
         }
         return URL(string: "https://player.3speak.tv/watch?v=\(video.permlink)")!
+    }
+
+    func resolvePlayableURL(
+        video: ThreeSpeakVideo,
+        quality: PlaybackQuality,
+        completion: @escaping (URL) -> Void
+    ) {
+        if quality == .auto {
+            completion(resolvePlayableURL(video: video))
+            return
+        }
+
+        let raw = video.videoURL
+
+        let res: String
+        switch quality {
+        case .sd: res = "480"
+        case .md: res = "720"
+        case .hd: res = "1080"
+        default:
+            completion(resolvePlayableURL(video: video))
+            return
+        }
+
+        let mp4 = raw.replacingOccurrences(
+            of: "manifest.m3u8",
+            with: "mp4_\(res).mp4"
+        )
+
+        guard let mp4URL = URL(string: mp4) else {
+            completion(resolvePlayableURL(video: video))
+            return
+        }
+        var request = URLRequest(url: mp4URL)
+        request.httpMethod = "HEAD"
+
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            if let http = response as? HTTPURLResponse, http.statusCode == 200 {
+                completion(mp4URL)
+            } else {
+                completion(self.resolvePlayableURL(video: video))
+            }
+        }.resume()
     }
 
 }
