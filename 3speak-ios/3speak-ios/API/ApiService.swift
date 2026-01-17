@@ -11,7 +11,7 @@ final class ApiService {
     private init() {}
 
     func getHomeVideos() async -> [ThreeSpeakVideo] {
-        let url = URL(string: "https://studio.3speak.tv/mobile/api/feed/home?skip=0")!
+        let url = URL(string: "https://studio.3speak.tv/mobile/api/feed/home")!
 
         do {
             let (data, _) = try await URLSession.shared.data(from: url)

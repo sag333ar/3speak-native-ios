@@ -13,7 +13,21 @@ struct VideoCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
 
-            AsyncImage(url: ipfsToHTTP(video.thumbnailURL)) { img in
+            AsyncImage(url: {
+                guard let t = video.thumbnailURL else { return nil }
+
+                if t.hasPrefix("ipfs://") {
+                    return URL(string: "https://ipfs-3speak.b-cdn.net/ipfs/" +
+                                      t.replacingOccurrences(of: "ipfs://", with: ""))
+                }
+                if t.hasPrefix("//") {
+                    return URL(string: "https:\(t)")
+                }
+                if t.hasPrefix("/") {
+                    return URL(string: "https://studio.3speak.tv\(t)")
+                }
+                return URL(string: t)
+            }()) { img in
                 img.resizable()
             } placeholder: {
                 Color.gray.opacity(0.2)
@@ -32,10 +46,4 @@ struct VideoCardView: View {
                 .foregroundColor(.gray)
         }
     }
-}
-
-func ipfsToHTTP(_ ipfs: String?) -> URL? {
-    guard let ipfs else { return nil }
-    let clean = ipfs.replacingOccurrences(of: "ipfs://", with: "")
-    return URL(string: "https://ipfs.io/ipfs/\(clean)")
 }
