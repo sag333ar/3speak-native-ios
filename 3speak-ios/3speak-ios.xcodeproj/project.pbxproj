@@ -10,22 +10,9 @@
 		5B8AC4D12F18AD4900F46AD3 /* 3speak-ios.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "3speak-ios.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		5B5A767D2F1A281A00589916 /* Exceptions for "3speak-ios" folder in "3speak-ios" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"-speak-ios-Info.plist",
-			);
-			target = 5B8AC4D02F18AD4900F46AD3 /* 3speak-ios */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5B8AC4D32F18AD4900F46AD3 /* 3speak-ios */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				5B5A767D2F1A281A00589916 /* Exceptions for "3speak-ios" folder in "3speak-ios" target */,
-			);
 			path = "3speak-ios";
 			sourceTree = "<group>";
 		};
