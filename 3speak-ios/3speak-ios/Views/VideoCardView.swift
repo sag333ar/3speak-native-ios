@@ -9,30 +9,29 @@ import SwiftUI
 
 struct VideoCardView: View {
     let video: ThreeSpeakVideo
+    @State private var retryCount = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-
-            AsyncImage(url: {
-                guard let t = video.thumbnailURL else { return nil }
-
-                if t.hasPrefix("ipfs://") {
-                    return URL(string: "https://ipfs-3speak.b-cdn.net/ipfs/" +
-                                      t.replacingOccurrences(of: "ipfs://", with: ""))
+            ZStack {
+                AsyncImage(url: getUrl()) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable()
+                             .aspectRatio(16/9, contentMode: .fill)
+                             .transition(.opacity.animation(.default))
+                    case .failure:
+                        failurePlaceholder
+                    case .empty:
+                        loadingPlaceholder
+                    @unknown default:
+                        EmptyView()
+                    }
                 }
-                if t.hasPrefix("//") {
-                    return URL(string: "https:\(t)")
-                }
-                if t.hasPrefix("/") {
-                    return URL(string: "https://studio.3speak.tv\(t)")
-                }
-                return URL(string: t)
-            }()) { img in
-                img.resizable()
-            } placeholder: {
-                Color.gray.opacity(0.2)
             }
-s            .aspectRatio(16/9, contentMode: .fill)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(16/9, contentMode: .fill)
+            .background(Color.gray.opacity(0.1))
             .clipped()
             .cornerRadius(8)
 
@@ -45,5 +44,31 @@ s            .aspectRatio(16/9, contentMode: .fill)
                 .font(.caption)
                 .foregroundColor(.gray)
         }
+    }
+    private var loadingPlaceholder: some View {
+        ZStack {
+            Color.gray.opacity(0.1)
+            ProgressView()
+                .scaleEffect(1.2)
+        }
+    }
+
+    private var failurePlaceholder: some View {
+        ZStack {
+            Color.gray.opacity(0.1)
+            Image(systemName: "video.slash")
+                .foregroundColor(.gray)
+        }
+        .onAppear {
+            if retryCount < 1 { retryCount += 1 }
+        }
+    }
+
+    private func getUrl() -> URL? {
+        let url = ApiService.shared.resolveThumbnailURL(path: video.thumbnailURL)
+        if retryCount > 0, let url = url {
+            return URL(string: url.absoluteString + "?r=\(retryCount)")
+        }
+        return url
     }
 }

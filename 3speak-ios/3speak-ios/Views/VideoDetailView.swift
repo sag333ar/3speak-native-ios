@@ -6,93 +6,161 @@
 import SwiftUI
 import AVKit
 
+import SwiftUI
+import AVKit
+
 struct VideoDetailView: View {
-    let video: ThreeSpeakVideo
+    let author: String
+    let permlink: String
+
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var vm = VideoDetailViewModel()
 
     @State private var player: AVPlayer?
     @State private var showQualitySheet = false
     @State private var selectedQuality = UserDefaults.playbackQuality
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
+        Group {
+            if vm.isLoading {
+                ProgressView()
+            } else if let video = vm.video {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
 
-                ZStack(alignment: .topTrailing) {
+                        // 🎥 Video Player
+                        ZStack(alignment: .topTrailing) {
+                            VideoPlayer(player: player)
+                                .aspectRatio(16/9, contentMode: .fit)
+                                .background(Color.black)
 
-                    if let player {
-                        VideoPlayer(player: player)
-                            .aspectRatio(16/9, contentMode: .fit)
-                            .background(Color.black)
-                    } else {
-                        Color.black
-                            .aspectRatio(16/9, contentMode: .fit)
-                    }
+                            Button {
+                                showQualitySheet = true
+                            } label: {
+                                Image(systemName: "gearshape.fill")
+                                    .foregroundColor(.white)
+                                    .padding(10)
+                                    .background(.ultraThinMaterial)
+                                    .clipShape(Circle())
+                            }
+                            .padding(.top, 12)
+                            .padding(.trailing, 12)
+                        }
 
-                    // ⚙️ Gear — always visible, NON-INTERFERING
-                    Button {
-                        showQualitySheet = true
-                    } label: {
-                        Image(systemName: "gearshape.fill")
-                            .foregroundColor(.white)
-                            .padding(10)
-                            .background(.ultraThinMaterial)
+                        // 📝 Title
+                        Text(video.title)
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                            .padding(.horizontal)
+
+                        // 👤 Author row
+                        HStack(spacing: 12) {
+                            AsyncImage(
+                                url: URL(string: "https://images.hive.blog/u/\(video.author)/avatar")
+                            ) { img in
+                                img.resizable()
+                            } placeholder: {
+                                Circle().fill(.gray.opacity(0.3))
+                            }
+                            .frame(width: 36, height: 36)
                             .clipShape(Circle())
-                    }
-                    .padding(.top, 12)
-                    .padding(.trailing, 12)
-                }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(video.title)
-                        .font(.title3)
-                        .fontWeight(.semibold)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("@\(video.author)")
+                                    .fontWeight(.medium)
 
-                    Text("by @\(video.author)")
-                        .foregroundColor(.gray)
+                                if let community = video.community {
+                                    Text(community)
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+
+                            Spacer()
+                        }
+                        .padding(.horizontal)
+
+                        // 📊 Stats
+                        HStack(spacing: 16) {
+                            Label("\(video.voteCount)", systemImage: "hand.thumbsup")
+                            Label("\(video.commentCount)", systemImage: "bubble.right")
+                        }
                         .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal)
+
+                        // 🏷 Tags
+                        if !video.tags.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack {
+                                    ForEach(video.tags, id: \.self) { tag in
+                                        Text("#\(tag)")
+                                            .font(.caption)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(Color.blue.opacity(0.15))
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
+                        }
+                    }
                 }
-                .padding()
+                .onAppear {
+                    startPlayer(video)
+                }
+                .onDisappear {
+                    player?.pause()
+                    player = nil
+                }
+            } else {
+                Text("Failed to load video")
             }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                    dismiss()
-                } label: {
+                Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
                 }
             }
         }
-        .onAppear {
-            if player == nil {
-                ApiService.shared.resolvePlayableURL(
-                    video: video,
-                    quality: selectedQuality
-                ) { url in
-                    DispatchQueue.main.async {
-                        let avPlayer = AVPlayer(url: url)
-                        avPlayer.play()
-                        player = avPlayer
-                    }
-                }
-            }
-        }
-        .onDisappear {
-            player?.pause()
-            player = nil
+        .task {
+            await vm.load(author: author, permlink: permlink)
         }
         .sheet(isPresented: $showQualitySheet) {
             qualitySheet
         }
     }
 
-    // MARK: - Quality Sheet (unchanged)
+    // MARK: - Player helpers
+
+    private func startPlayer(_ video: ThreeSpeakVideo) {
+        guard player == nil else { return }
+
+        ApiService.shared.resolvePlayableURL(
+            video: video,
+            quality: selectedQuality
+        ) { url in
+            DispatchQueue.main.async {
+                let p = AVPlayer(url: url)
+                p.play()
+                player = p
+            }
+        }
+    }
+
+    private func restartPlayer(_ video: ThreeSpeakVideo) {
+        player?.pause()
+        player = nil
+        startPlayer(video)
+    }
+
+    // MARK: - Quality Sheet
 
     private var qualitySheet: some View {
         VStack(spacing: 0) {
-
             Capsule()
                 .fill(Color.gray.opacity(0.4))
                 .frame(width: 40, height: 5)
@@ -120,7 +188,9 @@ struct VideoDetailView: View {
         Button {
             selectedQuality = value
             UserDefaults.playbackQuality = value
-            restartPlayer()
+            if let video = vm.video {
+                restartPlayer(video)
+            }
             showQualitySheet = false
         } label: {
             HStack {
@@ -133,22 +203,6 @@ struct VideoDetailView: View {
             }
             .padding(.horizontal)
             .padding(.vertical, 14)
-        }
-    }
-
-    private func restartPlayer() {
-        player?.pause()
-        player = nil
-
-        ApiService.shared.resolvePlayableURL(
-            video: video,
-            quality: selectedQuality
-        ) { url in
-            DispatchQueue.main.async {
-                let avPlayer = AVPlayer(url: url)
-                avPlayer.play()
-                player = avPlayer
-            }
         }
     }
 }

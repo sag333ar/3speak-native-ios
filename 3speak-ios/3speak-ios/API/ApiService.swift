@@ -33,6 +33,80 @@ final class ApiService {
     static let shared = ApiService()
     private init() {}
 
+    func getVideoDetails(author: String, permlink: String) async throws -> ThreeSpeakVideo {
+        let url = URL(string: "https://studio.3speak.tv/mobile/api/video/@\(author)/\(permlink)")!
+        let (data, _) = try await URLSession.shared.data(from: url)
+
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw URLError(.badServerResponse)
+        }
+
+        let tags: [String]
+        if let tagString = json["tags"] as? String {
+            tags = tagString.split(separator: ",").map(String.init)
+        } else if let tagArray = json["tags"] as? [String] {
+            tags = tagArray
+        } else {
+            tags = []
+        }
+
+        let videoURL =
+            json["video_v2"] as? String
+            ?? (json["spkvideo"] as? [String: Any])?["video_v2"] as? String
+            ?? ""
+
+        let thumbnail =
+            json["thumbnail"] as? String
+            ?? (json["spkvideo"] as? [String: Any])?["thumbnail_url"] as? String
+            ?? (json["image"] as? [String])?.first
+
+        return ThreeSpeakVideo(
+            title: json["title"] as? String ?? "",
+            author: author,
+            permlink: permlink,
+            videoURL: videoURL,
+            thumbnailURL: thumbnail,
+            community: json["category"] as? String,
+            tags: tags,
+            voteCount: json["net_votes"] as? Int ?? 0,
+            commentCount: json["children"] as? Int ?? 0
+        )
+    }
+
+
+    func resolvePlayableURL(video: ThreeSpeakVideo) -> URL {
+        let raw = video.videoURL
+        if raw.hasPrefix("ipfs://") {
+            let path = raw.replacingOccurrences(of: "ipfs://", with: "")
+            if let url = URL(string: "https://ipfs-3speak.b-cdn.net/ipfs/\(path)") {
+                return url
+            }
+        }
+        if let url = URL(string: raw), raw.hasPrefix("http") {
+            return url
+        }
+        return URL(string: "https://player.3speak.tv/watch?v=\(video.permlink)")!
+    }
+    
+    func resolveThumbnailURL(path: String?, size: Int = 640) -> URL? {
+        guard let t = path, !t.isEmpty else { return nil }
+                var directUrlString = t
+        if t.hasPrefix("ipfs://") {
+            directUrlString = "https://ipfs-3speak.b-cdn.net/ipfs/\(t.dropFirst(7))"
+        } else if !t.contains("/") {
+            directUrlString = "https://ipfs-3speak.b-cdn.net/ipfs/\(t)"
+        } else if t.hasPrefix("//") {
+            directUrlString = "https:\(t)"
+        } else if t.hasPrefix("/") {
+            directUrlString = "https://studio.3speak.tv\(t)"
+        }
+        if directUrlString.contains("hive.blog") || directUrlString.contains("b-cdn.net") {
+            return URL(string: directUrlString)
+        }
+        return URL(string: "https://images.hive.blog/\(size)x0/\(directUrlString)")
+    }
+    
+    // MARK: - Home Feed
     func getHomeVideos() async -> [ThreeSpeakVideo] {
         let url = URL(string: "https://studio.3speak.tv/mobile/api/feed/home")!
 
@@ -56,13 +130,18 @@ final class ApiService {
                 let thumbnail =
                     item["thumbnail"] as? String
                     ?? (item["spkvideo"] as? [String: Any])?["thumbnail_url"] as? String
+                    ?? (item["image"] as? [String])?.first
 
                 return ThreeSpeakVideo(
                     title: title,
                     author: owner,
                     permlink: permlink,
                     videoURL: finalURL,
-                    thumbnailURL: thumbnail
+                    thumbnailURL: thumbnail,
+                    community: nil,
+                    tags: [],
+                    voteCount: 0,
+                    commentCount: 0
                 )
             }
         } catch {
@@ -70,20 +149,37 @@ final class ApiService {
             return []
         }
     }
+    
+    func getContentStats(author: String, permlink: String) async -> (votes: Int, comments: Int) {
+        let url = URL(string: "https://api.hive.blog")!
 
-    func resolvePlayableURL(video: ThreeSpeakVideo) -> URL {
-        let raw = video.videoURL
-        if raw.hasPrefix("ipfs://") {
-            let path = raw.replacingOccurrences(of: "ipfs://", with: "")
-            if let url = URL(string: "https://ipfs-3speak.b-cdn.net/ipfs/\(path)") {
-                return url
-            }
+        let payload: [String: Any] = [
+            "jsonrpc": "2.0",
+            "method": "condenser_api.get_content",
+            "params": [author, permlink],
+            "id": 1
+        ]
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+        do {
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let result = json?["result"] as? [String: Any]
+
+            return (
+                votes: result?["net_votes"] as? Int ?? 0,
+                comments: result?["children"] as? Int ?? 0
+            )
+        } catch {
+            return (0, 0)
         }
-        if let url = URL(string: raw), raw.hasPrefix("http") {
-            return url
-        }
-        return URL(string: "https://player.3speak.tv/watch?v=\(video.permlink)")!
     }
+
+
 
     func resolvePlayableURL(
         video: ThreeSpeakVideo,

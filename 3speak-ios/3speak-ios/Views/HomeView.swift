@@ -20,7 +20,10 @@ struct HomeView: View {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(vm.videos) { video in
                         NavigationLink {
-                            VideoDetailView(video: video)
+                            VideoDetailView(
+                                author: video.author,
+                                permlink: video.permlink
+                            )
                         } label: {
                             VideoCardView(video: video)
                         }

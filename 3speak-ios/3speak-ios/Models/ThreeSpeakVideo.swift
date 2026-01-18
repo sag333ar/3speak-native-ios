@@ -5,6 +5,7 @@
 //  Created by team-remote on 16/01/26.
 //
 import SwiftUI
+import Foundation
 
 struct ThreeSpeakVideo: Identifiable {
     var id: String { permlink }
@@ -13,4 +14,8 @@ struct ThreeSpeakVideo: Identifiable {
     let permlink: String
     let videoURL: String
     let thumbnailURL: String?
+    let community: String?
+    let tags: [String]
+    let voteCount: Int
+    let commentCount: Int
 }
