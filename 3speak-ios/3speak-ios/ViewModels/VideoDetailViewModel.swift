@@ -11,36 +11,49 @@ import Combine
 @MainActor
 final class VideoDetailViewModel: ObservableObject {
     @Published var video: ThreeSpeakVideo?
+    @Published var related: [ThreeSpeakVideo] = []
     @Published var isLoading = true
 
     func load(author: String, permlink: String) async {
+
+        isLoading = true
+
         do {
-            var v = try await ApiService.shared.getVideoDetails(
+            let baseVideo = try await ApiService.shared.getVideoDetails(
                 author: author,
                 permlink: permlink
             )
 
-            let stats = await ApiService.shared.getContentStats(
+            video = baseVideo
+            isLoading = false
+
+            async let statsTask = ApiService.shared.getContentStats(
                 author: author,
                 permlink: permlink
             )
 
-            v = ThreeSpeakVideo(
-                title: v.title,
-                author: v.author,
-                permlink: v.permlink,
-                videoURL: v.videoURL,
-                thumbnailURL: v.thumbnailURL,
-                community: v.community,
-                tags: v.tags,
-                voteCount: stats.votes,
-                commentCount: stats.comments
+            async let relatedTask = ApiService.shared.getRelatedVideos(
+                author: author
             )
 
-            video = v
+            let stats = await statsTask
+            let relatedVideos = await relatedTask
+
+            if var v = video {
+                v.voteCount = stats.votes
+                v.commentCount = stats.comments
+                v.payout = stats.payout
+                video = v
+            }
+
+            related = relatedVideos.filter {
+                $0.permlink != permlink
+            }
+
         } catch {
             print(error)
+            isLoading = false
         }
-        isLoading = false
     }
 }
+

@@ -88,6 +88,50 @@ final class ApiService {
         return URL(string: "https://player.3speak.tv/watch?v=\(video.permlink)")!
     }
     
+    func getRelatedVideos(author: String) async -> [ThreeSpeakVideo] {
+        let url = URL(string: "https://studio.3speak.tv/mobile/api/feed/user/@\(author)")!
+
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            let raw = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+
+            return raw.compactMap { item in
+                guard
+                    let title = item["title"] as? String,
+                    let owner = item["owner"] as? String,
+                    let permlink = item["permlink"] as? String
+                else { return nil }
+
+                let videoURL =
+                    item["video_v2"] as? String
+                    ?? (item["spkvideo"] as? [String: Any])?["video_v2"] as? String
+                    ?? ""
+
+                let thumbnail =
+                    item["thumbnail"] as? String
+                    ?? (item["spkvideo"] as? [String: Any])?["thumbnail_url"] as? String
+                    ?? (item["image"] as? [String])?.first
+
+                return ThreeSpeakVideo(
+                    title: title,
+                    author: owner,
+                    permlink: permlink,
+                    videoURL: videoURL,
+                    thumbnailURL: thumbnail,
+                    community: item["category"] as? String,
+                    tags: [],
+                    voteCount: nil,
+                    commentCount: nil,
+                    payout: nil,
+                    created: nil
+                )
+            }
+        } catch {
+            print("Related videos error:", error)
+            return []
+        }
+    }
+    
     func resolveThumbnailURL(path: String?, size: Int = 640) -> URL? {
         guard let t = path, !t.isEmpty else { return nil }
                 var directUrlString = t

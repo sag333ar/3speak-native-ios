@@ -112,6 +112,28 @@ struct VideoDetailView: View {
                                 .padding(.horizontal)
                             }
                         }
+                        if !vm.related.isEmpty {
+                            Divider().padding(.vertical)
+
+                            Text("Related")
+                                .font(.headline)
+                                .padding(.horizontal)
+
+                            VStack(spacing: 12) {
+                                ForEach(vm.related) { video in
+                                    NavigationLink {
+                                        VideoDetailView(
+                                            author: video.author,
+                                            permlink: video.permlink
+                                        )
+                                    } label: {
+                                        RelatedVideoCard(video: video)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
                     }
                 }
                 .onAppear {

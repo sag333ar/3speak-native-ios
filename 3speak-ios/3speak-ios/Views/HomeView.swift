@@ -9,7 +9,6 @@ import SwiftUI
 
 struct HomeView: View {
     @StateObject private var vm = HomeFeedViewModel()
-    @StateObject private var auth = AuthViewModel()
     @State private var showLogin = false
 
     private let columns = [
@@ -46,10 +45,16 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $showLogin) {
-                AiohaLoginView()
-                    .environmentObject(auth)
+                AIOHALoginView { payload in
+                    print("✅ Login successful!")
+                    print("   Username: @\(payload.username)")
+                    print("   Provider: \(payload.provider)")
+                    print("   Time: \(payload.timestamp)")
+                    
+                    // TODO: Store login session
+                    // ApiService.shared.handleLogin(payload)
+                }
             }
-            
             .task {
                 await vm.load()
             }
