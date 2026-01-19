@@ -40,9 +40,53 @@ struct VideoCardView: View {
                 .fontWeight(.semibold)
                 .lineLimit(2)
 
-            Text("@\(video.author)")
-                .font(.caption)
-                .foregroundColor(.gray)
+            HStack {
+                Text("@\(video.author)")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+
+                if let date = video.created {
+                    Text("·")
+                        .foregroundColor(.gray)
+
+                    Text(hiveRelativeTime(date))
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+
+                Spacer()
+
+                HStack(alignment: .lastTextBaseline, spacing: 10) {
+
+                    if let v = video.voteCount {
+                        HStack(spacing: 4) {
+                            Image(systemName: "hand.thumbsup")
+                                .font(.caption2)
+
+                            Text(v, format: .number)
+                                .font(.caption2)
+                        }
+                    }
+
+                    if let c = video.commentCount {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bubble.right")
+                                .font(.caption2)
+
+                            Text(c, format: .number)
+                                .font(.caption2)
+                        }
+                    }
+
+                    if let p = video.payout {
+                        Text("$\(p, specifier: "%.2f")")
+                            .font(.caption2)
+                            .foregroundColor(.blue)
+                    }
+                }
+                .font(.caption2)
+                .foregroundColor(.secondary)
+            }
         }
     }
     private var loadingPlaceholder: some View {
@@ -63,6 +107,26 @@ struct VideoCardView: View {
             if retryCount < 1 { retryCount += 1 }
         }
     }
+    func hiveRelativeTime(_ date: Date) -> String {
+        let seconds = Int(Date().timeIntervalSince(date))
+
+        if seconds < 60 {
+            return "just now"
+        }
+
+        let minutes = seconds / 60
+        if minutes < 60 {
+            return "about \(minutes) minute\(minutes == 1 ? "" : "s") ago"
+        }
+
+        let hours = minutes / 60
+        if hours < 24 {
+            return "about \(hours) hour\(hours == 1 ? "" : "s") ago"
+        }
+
+        let days = hours / 24
+        return "\(days) day\(days == 1 ? "" : "s") ago"
+    }
 
     private func getUrl() -> URL? {
         let url = ApiService.shared.resolveThumbnailURL(path: video.thumbnailURL)
@@ -71,4 +135,8 @@ struct VideoCardView: View {
         }
         return url
     }
+}
+extension ApiService {
+    static var contentStatsCache:
+        [String: (votes: Int, comments: Int, payout: Double, created: Date?)] = [:]
 }

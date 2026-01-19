@@ -16,6 +16,8 @@ struct ThreeSpeakVideo: Identifiable {
     let thumbnailURL: String?
     let community: String?
     let tags: [String]
-    let voteCount: Int
-    let commentCount: Int
+    var voteCount: Int?
+    var commentCount: Int?
+    var payout: Double?
+    var created: Date?
 }

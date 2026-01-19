@@ -140,8 +140,10 @@ final class ApiService {
                     thumbnailURL: thumbnail,
                     community: nil,
                     tags: [],
-                    voteCount: 0,
-                    commentCount: 0
+                    voteCount: nil,
+                    commentCount: nil,
+                    payout: nil,
+                    created: nil
                 )
             }
         } catch {
@@ -150,9 +152,10 @@ final class ApiService {
         }
     }
     
-    func getContentStats(author: String, permlink: String) async -> (votes: Int, comments: Int) {
-        let url = URL(string: "https://api.hive.blog")!
+    func getContentStats(author: String, permlink: String)
+    async -> (votes: Int, comments: Int, payout: Double, created: Date?) {
 
+        let url = URL(string: "https://api.hive.blog")!
         let payload: [String: Any] = [
             "jsonrpc": "2.0",
             "method": "condenser_api.get_content",
@@ -160,22 +163,39 @@ final class ApiService {
             "id": 1
         ]
 
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         do {
-            let (data, _) = try await URLSession.shared.data(for: request)
+            let (data, _) = try await URLSession.shared.data(for: req)
             let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-            let result = json?["result"] as? [String: Any]
+            let r = json?["result"] as? [String: Any]
+
+            let payout =
+                (r?["pending_payout_value"] as? String ?? "0.000")
+                    .split(separator: " ")
+                    .first
+                    .flatMap(Double.init) ?? 0
+
+            let created: Date? = {
+                guard let s = r?["created"] as? String else { return nil }
+                let f = DateFormatter()
+                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.timeZone = TimeZone(secondsFromGMT: 0)
+                return f.date(from: s)
+            }()
 
             return (
-                votes: result?["net_votes"] as? Int ?? 0,
-                comments: result?["children"] as? Int ?? 0
+                votes: r?["net_votes"] as? Int ?? 0,
+                comments: r?["children"] as? Int ?? 0,
+                payout: payout,
+                created: created
             )
         } catch {
-            return (0, 0)
+            return (0, 0, 0, nil)
         }
     }
 

@@ -9,6 +9,8 @@ import SwiftUI
 
 struct HomeView: View {
     @StateObject private var vm = HomeFeedViewModel()
+    @StateObject private var auth = AuthViewModel()
+    @State private var showLogin = false
 
     private let columns = [
         GridItem(.flexible())
@@ -33,6 +35,21 @@ struct HomeView: View {
                 .padding()
             }
             .navigationTitle("3Speak")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showLogin = true
+                    } label: {
+                        Image(systemName: "person.crop.circle")
+                            .font(.title3)
+                    }
+                }
+            }
+            .sheet(isPresented: $showLogin) {
+                AiohaLoginView()
+                    .environmentObject(auth)
+            }
+            
             .task {
                 await vm.load()
             }

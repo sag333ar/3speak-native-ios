@@ -79,11 +79,18 @@ struct VideoDetailView: View {
                             Spacer()
                         }
                         .padding(.horizontal)
-
-                        // 📊 Stats
                         HStack(spacing: 16) {
-                            Label("\(video.voteCount)", systemImage: "hand.thumbsup")
-                            Label("\(video.commentCount)", systemImage: "bubble.right")
+                            Label {
+                                Text(video.voteCount ?? 0, format: .number)
+                            } icon: {
+                                Image(systemName: "hand.thumbsup")
+                            }
+
+                            Label {
+                                Text(video.commentCount ?? 0, format: .number)
+                            } icon: {
+                                Image(systemName: "bubble.right")
+                            }
                         }
                         .font(.subheadline)
                         .foregroundColor(.secondary)

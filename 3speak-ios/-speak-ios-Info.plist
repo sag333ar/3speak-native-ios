@@ -5,7 +5,19 @@
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
-		<true/>
+		<false/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>cdn.jsdelivr.net</key>
+			<dict>
+				<key>Allows Insecure HTTP Loads</key>
+				<false/>
+				<key>Includes Subdomains</key>
+				<true/>
+				<key>Requires Forward Secrecy</key>
+				<false/>
+			</dict>
+		</dict>
 	</dict>
 </dict>
 </plist>
