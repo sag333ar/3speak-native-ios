@@ -49,6 +49,9 @@ final class ApiService {
         } else {
             tags = []
         }
+        let views =
+            (json["spkvideo"] as? [String: Any])?["views"] as? Int
+            ?? json["views"] as? Int
 
         let videoURL =
             json["video_v2"] as? String
@@ -69,7 +72,8 @@ final class ApiService {
             community: json["category"] as? String,
             tags: tags,
             voteCount: json["net_votes"] as? Int ?? 0,
-            commentCount: json["children"] as? Int ?? 0
+            commentCount: json["children"] as? Int ?? 0,
+            views: views
         )
     }
 
@@ -158,18 +162,26 @@ final class ApiService {
             let (data, _) = try await URLSession.shared.data(from: url)
             let raw = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
 
-            return raw.compactMap { item in
+            return raw.compactMap { item -> ThreeSpeakVideo? in
                 guard
                     let title = item["title"] as? String,
                     let owner = item["owner"] as? String,
                     let permlink = item["permlink"] as? String
-                else { return nil }
+                else {
+                    return nil
+                }
 
                 let videoURL =
                     item["video_v2"] as? String
                     ?? (item["spkvideo"] as? [String: Any])?["video_v2"] as? String
 
-                guard let finalURL = videoURL else { return nil }
+                guard let finalURL = videoURL, !finalURL.isEmpty else {
+                    return nil
+                }
+
+                let views =
+                    (item["spkvideo"] as? [String: Any])?["views"] as? Int
+                    ?? item["views"] as? Int
 
                 let thumbnail =
                     item["thumbnail"] as? String
@@ -182,14 +194,16 @@ final class ApiService {
                     permlink: permlink,
                     videoURL: finalURL,
                     thumbnailURL: thumbnail,
-                    community: nil,
+                    community: item["category"] as? String,
                     tags: [],
                     voteCount: nil,
                     commentCount: nil,
                     payout: nil,
-                    created: nil
+                    created: nil,
+                    views: views
                 )
             }
+
         } catch {
             print("Home feed error:", error)
             return []

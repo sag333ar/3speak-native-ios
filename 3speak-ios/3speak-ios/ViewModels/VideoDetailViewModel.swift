@@ -43,6 +43,7 @@ final class VideoDetailViewModel: ObservableObject {
                 v.voteCount = stats.votes
                 v.commentCount = stats.comments
                 v.payout = stats.payout
+                v.created = stats.created
                 video = v
             }
 

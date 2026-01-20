@@ -54,30 +54,41 @@ struct VideoDetailView: View {
                             .padding(.horizontal)
 
                         // 👤 Author row
-                        HStack(spacing: 12) {
-                            AsyncImage(
-                                url: URL(string: "https://images.hive.blog/u/\(video.author)/avatar")
-                            ) { img in
-                                img.resizable()
-                            } placeholder: {
-                                Circle().fill(.gray.opacity(0.3))
-                            }
-                            .frame(width: 36, height: 36)
-                            .clipShape(Circle())
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("@\(video.author)")
-                                    .fontWeight(.medium)
-
-                                if let community = video.community {
-                                    Text(community)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                        NavigationLink {
+                            UserProfileView(username: video.author)
+                        } label: {
+                            HStack(spacing: 12) {
+                                AsyncImage(
+                                    url: URL(string: "https://images.hive.blog/u/\(video.author)/avatar")
+                                ) { img in
+                                    img.resizable()
+                                } placeholder: {
+                                    Circle().fill(.gray.opacity(0.3))
                                 }
-                            }
+                                .frame(width: 36, height: 36)
+                                .clipShape(Circle())
 
-                            Spacer()
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("@\(video.author)")
+                                        .fontWeight(.medium)
+
+                                    HStack(spacing: 8) {
+                                        if let views = video.views {
+                                            Text("\(views) views")
+                                        }
+
+                                        if let created = video.created {
+                                            Text("• \(timeAgo(created))")
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                }
+
+                                Spacer()
+                            }
                         }
+                        .buttonStyle(.plain)
                         .padding(.horizontal)
                         HStack(spacing: 16) {
                             Label {
@@ -179,6 +190,27 @@ struct VideoDetailView: View {
             }
         }
     }
+    struct UserProfileView: View {
+        let username: String
+
+        var body: some View {
+            Text("@\(username)")
+                .navigationTitle(username)
+        }
+    }
+
+    func timeAgo(_ date: Date) -> String {
+        let seconds = Int(Date().timeIntervalSince(date))
+        let minutes = seconds / 60
+        let hours = minutes / 60
+        let days = hours / 24
+
+        if days > 0 { return "\(days)d ago" }
+        if hours > 0 { return "\(hours)h ago" }
+        if minutes > 0 { return "\(minutes)m ago" }
+        return "just now"
+    }
+
 
     private func restartPlayer(_ video: ThreeSpeakVideo) {
         player?.pause()

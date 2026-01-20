@@ -20,4 +20,5 @@ struct ThreeSpeakVideo: Identifiable {
     var commentCount: Int?
     var payout: Double?
     var created: Date?
+    var views: Int?
 }
